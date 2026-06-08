@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reddit Radar Options</title>
+    <script type="module" src="./options.ts"></script>
+  </head>
+  <body>
+    <main class="options-shell">
+      <header>
+        <h1>Reddit Radar</h1>
+        <p>Manage monitor rules and polling cadence.</p>
+      </header>
+
+      <section class="panel">
+        <h2>Polling</h2>
+        <form id="settings-form" class="settings-form">
+          <label>
+            Check interval in minutes
+            <input id="interval" type="number" min="15" step="1" required />
+          </label>
+          <button type="submit">Save Settings</button>
+          <p id="settings-status" class="status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>Monitor Rules</h2>
+        <div id="rules-list" class="stack"></div>
+      </section>
+    </main>
+  </body>
+</html>

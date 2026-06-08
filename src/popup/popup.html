@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reddit Radar</title>
+    <script type="module" src="./popup.ts"></script>
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="app-header">
+        <div>
+          <h1>Reddit Radar</h1>
+          <p>Keyword monitors for Reddit.</p>
+        </div>
+        <button id="check-now" type="button" title="Check now">Check</button>
+      </header>
+
+      <section class="panel">
+        <h2>Add Monitor</h2>
+        <form id="rule-form" class="rule-form">
+          <label>
+            Keyword
+            <input id="keyword" name="keyword" type="text" autocomplete="off" required />
+          </label>
+          <label>
+            Subreddits
+            <input
+              id="subreddits"
+              name="subreddits"
+              type="text"
+              autocomplete="off"
+              placeholder="startups, SaaS, r/chrome_extensions"
+              required
+            />
+          </label>
+          <button type="submit">Add Rule</button>
+          <p id="form-status" class="status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <h2>Active Rules</h2>
+          <a href="../options/options.html" target="_blank">Options</a>
+        </div>
+        <div id="rules-list" class="stack"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Recent Matches</h2>
+        <div id="matches-list" class="stack"></div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "reddit-radar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension MVP for monitoring Reddit keywords.",
+  "type": "module",
+  "scripts": {
+    "generate-icons": "node scripts/generate-icons.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.268",
+    "@types/node": "^25.9.2",
+    "typescript": "^5.4.5",
+    "vite": "^5.3.1"
+  }
+}
