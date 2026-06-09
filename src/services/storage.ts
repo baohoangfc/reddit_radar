@@ -1,18 +1,31 @@
-import type { ExtensionSettings, MatchResult, MonitorRule } from "../types";
+import type {
+  CheckStatus,
+  ExtensionSettings,
+  MatchResult,
+  MonitorRule
+} from "../types";
 
 const RULES_KEY = "monitorRules";
 const MATCHES_KEY = "matches";
 const SETTINGS_KEY = "settings";
+const CHECK_STATUS_KEY = "checkStatus";
 const MAX_MATCHES = 200;
 
 const defaultSettings: ExtensionSettings = {
   checkIntervalMinutes: 15
 };
 
+const defaultCheckStatus: CheckStatus = {
+  isChecking: false,
+  lastMatchCount: 0,
+  subredditErrors: []
+};
+
 type StorageShape = {
   [RULES_KEY]: MonitorRule[];
   [MATCHES_KEY]: MatchResult[];
   [SETTINGS_KEY]: ExtensionSettings;
+  [CHECK_STATUS_KEY]: CheckStatus;
 };
 
 function readLocal<T extends keyof StorageShape>(
@@ -54,6 +67,19 @@ export async function saveSettings(
   const nextSettings = { ...(await getSettings()), ...settings };
   await writeLocal({ [SETTINGS_KEY]: nextSettings });
   return nextSettings;
+}
+
+export async function getCheckStatus(): Promise<CheckStatus> {
+  const result = await readLocal(CHECK_STATUS_KEY);
+  return { ...defaultCheckStatus, ...result[CHECK_STATUS_KEY] };
+}
+
+export async function saveCheckStatus(
+  status: Partial<CheckStatus>
+): Promise<CheckStatus> {
+  const nextStatus = { ...(await getCheckStatus()), ...status };
+  await writeLocal({ [CHECK_STATUS_KEY]: nextStatus });
+  return nextStatus;
 }
 
 export async function getRules(): Promise<MonitorRule[]> {

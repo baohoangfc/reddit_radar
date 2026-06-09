@@ -12,6 +12,10 @@ npm run build
 
 The production extension is generated in `dist/`.
 
+## Privacy
+
+Reddit Radar has no backend and does not require login. Monitor rules, settings, and matched posts are stored locally in your browser with `chrome.storage.local`. See `PRIVACY.md` for the full privacy note.
+
 ## Load in Chrome
 
 1. Open `chrome://extensions`.
@@ -40,3 +44,7 @@ Matching is case-insensitive and checks each Reddit post title plus selftext. Du
 - `src/options/*`: Options UI for enabling/disabling rules, deleting rules, and setting polling interval with a 15-minute minimum.
 - `scripts/generate-icons.mjs`: Reproducible PNG icon generator using only Node standard library.
 - `vite.config.ts`: Multi-entry Vite build for popup, options, and background, plus manifest/icon copying into `dist/`.
+
+## Release Notes
+
+See `CHANGELOG.md`.

@@ -1,14 +1,15 @@
 import { createMatch, postMatchesKeyword } from "./services/matcher";
-import { notifyMatch, extractMatchIdFromNotification } from "./services/notification";
+import { extractMatchIdFromNotification, notifyMatch } from "./services/notification";
 import { fetchLatestPosts } from "./services/reddit";
 import {
   getEnabledRules,
   getKnownPostIds,
   getMatches,
   getSettings,
+  saveCheckStatus,
   saveMatches
 } from "./services/storage";
-import type { MatchResult } from "./types";
+import type { MatchResult, RedditPost, SubredditCheckError } from "./types";
 
 const ALARM_NAME = "reddit-radar-check";
 const DEFAULT_INTERVAL_MINUTES = 15;
@@ -25,17 +26,44 @@ async function ensureAlarm(): Promise<void> {
 }
 
 async function checkReddit(): Promise<void> {
+  await saveCheckStatus({
+    isChecking: true,
+    lastStartedAt: Date.now(),
+    lastError: undefined,
+    subredditErrors: []
+  });
+
   const rules = await getEnabledRules();
   if (rules.length === 0) {
+    await saveCheckStatus({
+      isChecking: false,
+      lastFinishedAt: Date.now(),
+      lastMatchCount: 0
+    });
     return;
   }
 
   const knownPostIds = await getKnownPostIds();
   const pendingMatches: MatchResult[] = [];
+  const subredditErrors: SubredditCheckError[] = [];
 
   for (const rule of rules) {
     for (const subreddit of rule.subreddits) {
-      const posts = await fetchLatestPosts(subreddit);
+      let posts: RedditPost[] = [];
+
+      try {
+        posts = await fetchLatestPosts(subreddit);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : `Could not fetch r/${subreddit}`;
+        console.warn(`Reddit Radar skipped r/${subreddit}`, error);
+        subredditErrors.push({
+          subreddit,
+          message,
+          checkedAt: Date.now()
+        });
+        continue;
+      }
 
       for (const post of posts) {
         if (knownPostIds.has(post.id)) {
@@ -58,6 +86,14 @@ async function checkReddit(): Promise<void> {
   for (const match of pendingMatches) {
     await notifyMatch(match);
   }
+
+  await saveCheckStatus({
+    isChecking: false,
+    lastFinishedAt: Date.now(),
+    lastMatchCount: pendingMatches.length,
+    lastError: undefined,
+    subredditErrors
+  });
 }
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -99,6 +135,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     .then(() => sendResponse({ ok: true }))
     .catch((error: unknown) => {
       console.error("Reddit Radar manual check failed", error);
+      void saveCheckStatus({
+        isChecking: false,
+        lastFinishedAt: Date.now(),
+        lastError:
+          error instanceof Error ? error.message : "Manual check failed."
+      });
       sendResponse({ ok: false });
     });
 

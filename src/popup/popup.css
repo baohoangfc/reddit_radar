@@ -89,6 +89,35 @@ a {
   background: #ffffff;
 }
 
+.status-panel {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid #d8e3df;
+  border-radius: 8px;
+  background: #eef7f4;
+}
+
+.check-status {
+  margin: 0;
+  color: #24575a;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.check-errors {
+  display: grid;
+  gap: 4px;
+}
+
+.error-line {
+  margin: 0;
+  color: #9a3f31;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .section-heading {
   display: flex;
   align-items: center;
@@ -156,6 +185,27 @@ input:focus {
   border: 1px solid #e5ded5;
   border-radius: 7px;
   background: #fffefa;
+}
+
+.rule-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #1d232a;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.toggle input {
+  width: auto;
+  min-height: auto;
 }
 
 .rule-topline,

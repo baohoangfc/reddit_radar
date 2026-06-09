@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Reddit Radar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Monitor Reddit subreddits for keywords and get notified about new matching posts.",
   "permissions": ["storage", "alarms", "notifications", "tabs"],
   "host_permissions": ["https://www.reddit.com/*"],

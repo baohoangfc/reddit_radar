@@ -1,11 +1,13 @@
 import "./popup.css";
-import type { MatchResult, MonitorRule } from "../types";
+import type { CheckStatus, MatchResult, MonitorRule } from "../types";
 import {
   addRule,
   deleteRule,
+  getCheckStatus,
   getMatches,
   getRules,
-  parseSubreddits
+  parseSubreddits,
+  updateRule
 } from "../services/storage";
 
 const ruleForm = document.querySelector<HTMLFormElement>("#rule-form");
@@ -15,6 +17,9 @@ const formStatus = document.querySelector<HTMLParagraphElement>("#form-status");
 const rulesList = document.querySelector<HTMLDivElement>("#rules-list");
 const matchesList = document.querySelector<HTMLDivElement>("#matches-list");
 const checkNowButton = document.querySelector<HTMLButtonElement>("#check-now");
+const checkStatusText =
+  document.querySelector<HTMLParagraphElement>("#check-status");
+const checkErrors = document.querySelector<HTMLDivElement>("#check-errors");
 
 function formatRelativeTime(timestamp: number): string {
   const diffSeconds = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
@@ -40,6 +45,40 @@ function formatRelativeTime(timestamp: number): string {
 function setStatus(message: string): void {
   if (formStatus) {
     formStatus.textContent = message;
+  }
+}
+
+function renderCheckStatus(status: CheckStatus): void {
+  if (checkStatusText) {
+    if (status.isChecking) {
+      checkStatusText.textContent = "Checking Reddit now...";
+    } else if (status.lastFinishedAt) {
+      checkStatusText.textContent = `Last checked ${formatRelativeTime(
+        status.lastFinishedAt
+      )}. New matches: ${status.lastMatchCount}.`;
+    } else {
+      checkStatusText.textContent = "Not checked yet. Add a rule, then click Check.";
+    }
+  }
+
+  if (!checkErrors) {
+    return;
+  }
+
+  checkErrors.replaceChildren();
+
+  if (status.lastError) {
+    const error = document.createElement("p");
+    error.className = "error-line";
+    error.textContent = status.lastError;
+    checkErrors.append(error);
+  }
+
+  for (const subredditError of status.subredditErrors.slice(0, 3)) {
+    const error = document.createElement("p");
+    error.className = "error-line";
+    error.textContent = subredditError.message;
+    checkErrors.append(error);
   }
 }
 
@@ -88,7 +127,24 @@ function renderRules(rules: MonitorRule[]): void {
       await refresh();
     });
 
-    card.append(topline, meta, remove);
+    const actions = document.createElement("div");
+    actions.className = "rule-actions";
+
+    const toggleLabel = document.createElement("label");
+    toggleLabel.className = "toggle";
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.checked = rule.enabled;
+    toggle.addEventListener("change", async () => {
+      await updateRule(rule.id, { enabled: toggle.checked });
+      await refresh();
+    });
+    const toggleText = document.createElement("span");
+    toggleText.textContent = "Enabled";
+    toggleLabel.append(toggle, toggleText);
+
+    actions.append(toggleLabel, remove);
+    card.append(topline, meta, actions);
     rulesList.append(card);
   }
 }
@@ -136,9 +192,14 @@ function renderMatches(matches: MatchResult[]): void {
 }
 
 async function refresh(): Promise<void> {
-  const [rules, matches] = await Promise.all([getRules(), getMatches()]);
+  const [rules, matches, checkStatus] = await Promise.all([
+    getRules(),
+    getMatches(),
+    getCheckStatus()
+  ]);
   renderRules(rules);
   renderMatches(matches);
+  renderCheckStatus(checkStatus);
 }
 
 ruleForm?.addEventListener("submit", async (event) => {
@@ -162,7 +223,12 @@ checkNowButton?.addEventListener("click", async () => {
   checkNowButton.textContent = "Checking";
 
   try {
-    await chrome.runtime.sendMessage({ type: "RUN_REDDIT_RADAR_CHECK" });
+    const response = await chrome.runtime.sendMessage({
+      type: "RUN_REDDIT_RADAR_CHECK"
+    });
+    if (!response?.ok) {
+      setStatus("Check failed. See status above.");
+    }
     await refresh();
   } finally {
     checkNowButton.disabled = false;

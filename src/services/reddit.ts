@@ -28,41 +28,35 @@ export async function fetchLatestPosts(
     subreddit
   )}/new.json?limit=${limit}`;
 
-  try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: "application/json"
-      }
-    });
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/json"
+    }
+  });
 
-    if (!response.ok) {
-      console.warn(`Reddit Radar skipped r/${subreddit}: ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`r/${subreddit} returned ${response.status}`);
+  }
+
+  const json = (await response.json()) as RedditListingResponse;
+  const children = json.data?.children ?? [];
+
+  return children.flatMap((child) => {
+    const post = child.data;
+    if (!post?.id || !post.title || !post.permalink) {
       return [];
     }
 
-    const json = (await response.json()) as RedditListingResponse;
-    const children = json.data?.children ?? [];
-
-    return children.flatMap((child) => {
-      const post = child.data;
-      if (!post?.id || !post.title || !post.permalink) {
-        return [];
+    return [
+      {
+        id: post.id,
+        title: post.title,
+        selftext: post.selftext ?? "",
+        subreddit: post.subreddit ?? subreddit,
+        permalink: `${REDDIT_BASE_URL}${post.permalink}`,
+        url: post.url ?? `${REDDIT_BASE_URL}${post.permalink}`,
+        createdUtc: post.created_utc ?? 0
       }
-
-      return [
-        {
-          id: post.id,
-          title: post.title,
-          selftext: post.selftext ?? "",
-          subreddit: post.subreddit ?? subreddit,
-          permalink: `${REDDIT_BASE_URL}${post.permalink}`,
-          url: post.url ?? `${REDDIT_BASE_URL}${post.permalink}`,
-          createdUtc: post.created_utc ?? 0
-        }
-      ];
-    });
-  } catch (error) {
-    console.warn(`Reddit Radar failed to fetch r/${subreddit}`, error);
-    return [];
-  }
+    ];
+  });
 }

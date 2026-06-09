@@ -31,3 +31,18 @@ export type MatchResult = {
 export type ExtensionSettings = {
   checkIntervalMinutes: number;
 };
+
+export type SubredditCheckError = {
+  subreddit: string;
+  message: string;
+  checkedAt: number;
+};
+
+export type CheckStatus = {
+  isChecking: boolean;
+  lastStartedAt?: number;
+  lastFinishedAt?: number;
+  lastMatchCount: number;
+  lastError?: string;
+  subredditErrors: SubredditCheckError[];
+};
